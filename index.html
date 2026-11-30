@@ -34,17 +34,27 @@
   <title translate="no">Felipe Vicentini — Portfolio</title>
   <link rel="icon" type="image/png" href="favicon.png" />
 
-  <!-- Google Fonts: Orbitron (Cyber Display) & Plus Jakarta Sans (Clean UI) -->
+  <!-- Google Font: Plus Jakarta Sans (400–800 Unified Studio Typography) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
 
   <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
+
+  <!-- ATMOSPHERIC BACKGROUND: Volumetric Aurora + Stardust Canvas + Film Grain -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <div id="auroraParallax" class="aurora-parallax">
+      <div class="aurora-beam beam-cyan"></div>
+      <div class="aurora-beam beam-violet"></div>
+      <div class="aurora-beam beam-magenta"></div>
+    </div>
+    <canvas id="bgCanvas"></canvas>
+  </div>
 
   <!-- PRELOADER -->
   <div id="preloader">
@@ -72,7 +82,15 @@
         </button>
       </div>
 
-      <h1 class="cyber-title" translate="no">Felipe Vicentini</h1>
+      <h1 class="cyber-title" id="heroTitle" translate="no">
+        <span class="title-wrap">
+          <span class="title-shadow" aria-hidden="true">Felipe Vicentini</span>
+          <span class="title-main">Felipe Vicentini</span>
+        </span>
+        <span class="title-underline" aria-hidden="true">
+          <span class="title-underline-glint"></span>
+        </span>
+      </h1>
 
       <div class="intro" data-i18n-html="intro">
         <p>Hello! I'm Felipe — a software developer focused on building fast, interactive web applications and practical

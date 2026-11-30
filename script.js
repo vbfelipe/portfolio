@@ -778,5 +778,352 @@ window.addEventListener("load", () => {
 });
 setTimeout(hidePreloader, 1400);
 
+/* ===========================================================
+   ATMOSPHERIC BACKGROUND: Film Grain + Depth Motes + Parallax
+=========================================================== */
+(function initAtmosphericBackground() {
+  // 1. Bake a tiny 128x128 seamless analog film-grain tile once (normal alpha, zero blend-mode cost)
+  try {
+    const gCanvas = document.createElement("canvas");
+    gCanvas.width = 128;
+    gCanvas.height = 128;
+    const gCtx = gCanvas.getContext("2d");
+    const imgData = gCtx.createImageData(128, 128);
+    const d = imgData.data;
+    let seed = 1337;
+    for (let i = 0; i < d.length; i += 4) {
+      seed = (seed * 16807) % 2147483647;
+      const r = (seed & 255) / 255;
+      const bright = r > 0.5 ? 255 : 0;
+      d[i] = bright;
+      d[i + 1] = bright;
+      d[i + 2] = bright;
+      d[i + 3] = Math.floor(Math.abs(r - 0.5) * 32);
+    }
+    gCtx.putImageData(imgData, 0, 0);
+    document.documentElement.style.setProperty("--grain-url", `url(${gCanvas.toDataURL("image/png")})`);
+  } catch {}
+
+  // 2. Interactive 1x-DPR Stardust Field (Mouse + Touch + Scroll Parallax)
+  const canvas = document.getElementById("bgCanvas");
+  const auroraWrap = document.getElementById("auroraParallax");
+  const heroTitle = document.getElementById("heroTitle");
+  const heroTitleMain = heroTitle ? heroTitle.querySelector(".title-main") : null;
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d", { alpha: true });
+  if (!ctx) return;
+
+  let vw = 0;
+  let vh = 0;
+  let titleLeft = 0;
+  let titleWidth = 360;
+  let lastSheenPos = -999;
+  let lastGlintU = -999;
+
+  function measureTitle() {
+    if (!heroTitleMain) return;
+    const r = heroTitleMain.getBoundingClientRect();
+    if (r.width > 0) {
+      titleLeft = r.left;
+      titleWidth = r.width;
+    }
+  }
+
+  function resizeBg() {
+    vw = window.innerWidth || 1;
+    vh = window.innerHeight || 1;
+    canvas.width = vw;
+    canvas.height = vh;
+    measureTitle();
+  }
+  resizeBg();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(measureTitle).catch(() => {});
+  }
+
+  let resizeBgTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeBgTimer);
+    resizeBgTimer = setTimeout(resizeBg, 120);
+  });
+
+  // Pre-bake 3 tiny 28x28 optical glow sprites + 1 soft 280x280 pointer/touch aura sprite
+  function makeMoteSprite(r, g, b) {
+    const s = document.createElement("canvas");
+    s.width = 28;
+    s.height = 28;
+    const sc = s.getContext("2d");
+    const grad = sc.createRadialGradient(14, 14, 0, 14, 14, 14);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+    grad.addColorStop(0.2, `rgba(${r}, ${g}, ${b}, 0.8)`);
+    grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.22)`);
+    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    sc.fillStyle = grad;
+    sc.fillRect(0, 0, 28, 28);
+    return s;
+  }
+
+  function makeAuraSprite() {
+    const s = document.createElement("canvas");
+    s.width = 280;
+    s.height = 280;
+    const sc = s.getContext("2d");
+    const grad = sc.createRadialGradient(140, 140, 0, 140, 140, 140);
+    grad.addColorStop(0, "rgba(0, 245, 255, 0.16)");
+    grad.addColorStop(0.38, "rgba(168, 85, 247, 0.09)");
+    grad.addColorStop(0.72, "rgba(217, 70, 239, 0.03)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    sc.fillStyle = grad;
+    sc.fillRect(0, 0, 280, 280);
+    return s;
+  }
+
+  const sprites = [
+    makeMoteSprite(0, 245, 255),   // Cyan
+    makeMoteSprite(217, 70, 239),  // Magenta
+    makeMoteSprite(165, 225, 255), // Ice blue
+  ];
+  const auraSprite = makeAuraSprite();
+
+  const isSmallScreen = window.innerWidth <= 700;
+  const MOTE_COUNT = isSmallScreen ? 34 : 52;
+  const motes = Array.from({ length: MOTE_COUNT }, (_, i) => {
+    const z = 0.25 + ((i * 37) % 100) / 133;
+    return {
+      x: Math.random() * vw,
+      y: Math.random() * vh,
+      z,
+      size: 6 + z * 13,
+      baseVx: (Math.random() - 0.5) * 0.022 * (0.5 + z),
+      baseVy: -(0.018 + Math.random() * 0.032) * (0.4 + z),
+      pushVx: 0,
+      pushVy: 0,
+      phase: Math.random() * Math.PI * 2,
+      twinkleSpeed: 0.0011 + Math.random() * 0.0015,
+      baseAlpha: 0.24 + z * 0.44,
+      sprite: sprites[i % sprites.length],
+    };
+  });
+
+  // Unified Pointer (Mouse + Touch) & Scroll State
+  let pointerX = vw * 0.5;
+  let pointerY = vh * 0.35;
+  let smoothPX = pointerX;
+  let smoothPY = pointerY;
+  let pointerStrength = 0;
+  let targetStrength = 0;
+  let fadeTimer = null;
+
+  function updatePointer(x, y, strength = 1, autoFadeMs = 0) {
+    pointerX = x;
+    pointerY = y;
+    targetStrength = strength;
+    clearTimeout(fadeTimer);
+    if (autoFadeMs > 0) {
+      fadeTimer = setTimeout(() => {
+        targetStrength = 0;
+      }, autoFadeMs);
+    }
+  }
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      const isTouch = e.pointerType === "touch";
+      updatePointer(e.clientX, e.clientY, 1, isTouch ? 900 : 0);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.pointerType === "touch") {
+        smoothPX = e.clientX;
+        smoothPY = e.clientY;
+      }
+      updatePointer(e.clientX, e.clientY, 1, e.pointerType === "touch" ? 1100 : 0);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches && e.touches[0]) {
+        updatePointer(e.touches[0].clientX, e.touches[0].clientY, 1, 900);
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "mouseleave",
+    () => {
+      targetStrength = 0;
+    },
+    { passive: true }
+  );
+
+  // Smooth scroll parallax (makes mobile thumb scrolling & wheel scrolling feel 3D)
+  let lastScrollY = window.scrollY || 0;
+  let scrollVel = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      const sy = window.scrollY || 0;
+      const delta = sy - lastScrollY;
+      lastScrollY = sy;
+      scrollVel = Math.max(-45, Math.min(45, delta));
+    },
+    { passive: true }
+  );
+
+  let rafId = null;
+  let lastTime = performance.now();
+  const INTERACT_RADIUS = 165;
+  const INTERACT_R2 = INTERACT_RADIUS * INTERACT_RADIUS;
+
+  function renderFrame(now) {
+    const dt = Math.min(40, now - lastTime);
+    lastTime = now;
+
+    smoothPX += (pointerX - smoothPX) * 0.14;
+    smoothPY += (pointerY - smoothPY) * 0.14;
+    pointerStrength += (targetStrength - pointerStrength) * 0.08;
+    scrollVel *= 0.88;
+
+    const normX = (smoothPX / vw - 0.5) * 2;
+    const normY = (smoothPY / vh - 0.5) * 2;
+
+    if (auroraWrap) {
+      const ax = (-normX * 26 * pointerStrength).toFixed(1);
+      const ay = (-normY * 18 * pointerStrength - (lastScrollY * 0.04) % 40).toFixed(1);
+      auroraWrap.style.transform = `translate3d(${ax}px, ${ay}px, 0)`;
+    }
+
+    // Hero Title Specular Glint + Horizon Spark (active while hero is near viewport)
+    if (heroTitle && lastScrollY < 480) {
+      const ambientU = 0.5 + Math.sin(now * 0.00068 + lastScrollY * 0.009) * 0.56;
+      const pointerU = Math.max(-0.18, Math.min(1.18, (smoothPX - titleLeft) / titleWidth));
+      const mix = Math.min(1, pointerStrength * 1.15);
+      const activeU = ambientU + (pointerU - ambientU) * mix;
+      const sheenPos = ((1.25 - activeU) / 1.5) * 100;
+      const clampedLineU = Math.max(0.04, Math.min(0.96, activeU));
+
+      if (Math.abs(sheenPos - lastSheenPos) > 0.18) {
+        heroTitle.style.setProperty("--sheen-pos", `${sheenPos.toFixed(2)}%`);
+        lastSheenPos = sheenPos;
+      }
+      if (Math.abs(clampedLineU - lastGlintU) > 0.003) {
+        heroTitle.style.setProperty("--glint-u", clampedLineU.toFixed(3));
+        lastGlintU = clampedLineU;
+      }
+    }
+
+    ctx.clearRect(0, 0, vw, vh);
+
+    // 1. Soft interactive pointer/touch bioluminescent aura
+    if (pointerStrength > 0.01) {
+      ctx.globalAlpha = pointerStrength * 0.95;
+      ctx.drawImage(auraSprite, smoothPX - 140, smoothPY - 140, 280, 280);
+    }
+
+    // 2. Update & draw motes + collect nearby motes for constellation threads
+    const nearPointer = [];
+
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+
+      // Gentle magnetic swirl + repel around active cursor or finger
+      let boost = 0;
+      if (pointerStrength > 0.05) {
+        const dx = m.x - smoothPX;
+        const dy = m.y - smoothPY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < INTERACT_R2 && d2 > 1) {
+          const dist = Math.sqrt(d2);
+          const falloff = (1 - dist / INTERACT_RADIUS) * pointerStrength;
+          boost = falloff;
+          // Push outward + slight tangential swirl
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const force = falloff * 0.016 * dt * (0.5 + m.z);
+          m.pushVx += (nx + -ny * 0.35) * force;
+          m.pushVy += (ny + nx * 0.35) * force;
+          nearPointer.push({ x: m.x, y: m.y, falloff });
+        }
+      }
+
+      m.pushVx *= 0.92;
+      m.pushVy *= 0.92;
+
+      m.x += m.baseVx * dt + m.pushVx;
+      m.y += m.baseVy * dt + m.pushVy - scrollVel * m.z * 0.42;
+
+      // Seamless screen wrap
+      if (m.x < -16) m.x += vw + 32;
+      else if (m.x > vw + 16) m.x -= vw + 32;
+      if (m.y < -16) m.y += vh + 32;
+      else if (m.y > vh + 16) m.y -= vh + 32;
+
+      const twinkle = 0.58 + 0.42 * Math.sin(now * m.twinkleSpeed + m.phase);
+      const drawSize = m.size * (1 + boost * 0.45);
+      ctx.globalAlpha = Math.min(1, m.baseAlpha * twinkle + boost * 0.5);
+      ctx.drawImage(m.sprite, m.x - drawSize * 0.5, m.y - drawSize * 0.5, drawSize, drawSize);
+    }
+
+    // 3. Delicate cyan signal threads linking motes inside the active pointer/touch halo
+    if (nearPointer.length > 0) {
+      ctx.lineWidth = 1;
+      for (let i = 0; i < nearPointer.length; i++) {
+        const a = nearPointer[i];
+        ctx.strokeStyle = `rgba(0, 245, 255, ${(a.falloff * 0.28).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(smoothPX, smoothPY);
+        ctx.lineTo(a.x, a.y);
+        ctx.stroke();
+
+        for (let j = i + 1; j < nearPointer.length; j++) {
+          const b = nearPointer[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 9000) {
+            const linkAlpha = (1 - d2 / 9000) * Math.min(a.falloff, b.falloff) * 0.32;
+            ctx.strokeStyle = `rgba(217, 70, 239, ${linkAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    ctx.globalAlpha = 1;
+
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(renderFrame);
+    } else {
+      rafId = null;
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (!rafId) {
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(renderFrame);
+    }
+  });
+
+  rafId = requestAnimationFrame(renderFrame);
+})();
+
 /* Initialize */
 applyLanguage(currentLang);

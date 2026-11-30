@@ -2,8 +2,8 @@
    VARIABLES & RESET
 =========================================================== */
 :root {
-  --bg-deep: #080a12;
-  --panel-bg: linear-gradient(155deg, #0d1323 0%, #090d19 100%);
+  --bg-deep: #05070f;
+  --panel-bg: linear-gradient(155deg, #0c1222 0%, #080c18 100%);
   --panel-border: rgba(0, 255, 255, 0.36);
   --cyan: #00ffff;
   --cyan-soft: #9ceef5;
@@ -11,7 +11,7 @@
   --purple: #8a2be2;
   --text-main: #eef9fb;
   --text-muted: #98b9c7;
-  --font-display: "Orbitron", sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -105,7 +105,8 @@ html {
 }
 
 /* ===========================================================
-   BACKGROUND – Zero-Repaint GPU Fixed Layer
+   BACKGROUND – Volumetric Aurora + Stardust Canvas + Film Grain
+   (100% GPU-Composited & Zero Main-Thread Repaints)
 =========================================================== */
 body {
   font-family: var(--font-body);
@@ -122,18 +123,135 @@ body {
   position: relative;
 }
 
-/* Static fixed layer: zero main-thread repaints during scroll or video playback */
+.bg-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 90% 65% at 50% 8%, #0a1226 0%, #05070f 72%);
+  transform: translateZ(0);
+}
+
+.aurora-parallax {
+  position: absolute;
+  inset: -8%;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Smooth multi-stop volumetric light ribbons — zero CSS blur() filter cost */
+.aurora-beam {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/* Diagonal Cyan-Teal Ribbon sweeping from upper-left */
+.aurora-beam.beam-cyan {
+  width: 115vw;
+  height: 62vh;
+  top: -14%;
+  left: -24%;
+  background: radial-gradient(
+    ellipse 55% 42% at 50% 50%,
+    rgba(0, 245, 255, 0.16) 0%,
+    rgba(0, 195, 235, 0.08) 38%,
+    rgba(0, 140, 210, 0.025) 66%,
+    transparent 82%
+  );
+  transform: rotate(-24deg);
+  animation: auroraCyan 22s ease-in-out infinite alternate;
+}
+
+/* Electric Violet-Indigo Curtain crossing upper-right to center */
+.aurora-beam.beam-violet {
+  width: 110vw;
+  height: 68vh;
+  top: 4%;
+  right: -28%;
+  background: radial-gradient(
+    ellipse 52% 44% at 50% 50%,
+    rgba(139, 92, 246, 0.15) 0%,
+    rgba(168, 85, 247, 0.075) 40%,
+    rgba(99, 45, 195, 0.025) 68%,
+    transparent 84%
+  );
+  transform: rotate(28deg);
+  animation: auroraViolet 27s ease-in-out infinite alternate;
+}
+
+/* Warm Synthwave Magenta Horizon Glow anchoring lower viewport */
+.aurora-beam.beam-magenta {
+  width: 105vw;
+  height: 60vh;
+  bottom: -18%;
+  left: 8%;
+  background: radial-gradient(
+    ellipse 50% 44% at 50% 50%,
+    rgba(217, 70, 239, 0.13) 0%,
+    rgba(192, 38, 211, 0.055) 42%,
+    rgba(0, 220, 255, 0.02) 70%,
+    transparent 85%
+  );
+  transform: rotate(-14deg);
+  animation: auroraMagenta 25s ease-in-out infinite alternate;
+}
+
+@keyframes auroraCyan {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-24deg) scale(1, 1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(5%, 4%, 0) rotate(-17deg) scale(1.08, 1.14);
+    opacity: 1;
+  }
+}
+
+@keyframes auroraViolet {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(28deg) scale(1, 1);
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate3d(-6%, 5%, 0) rotate(20deg) scale(1.1, 1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes auroraMagenta {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-14deg) scale(1, 1);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-4%, -5%, 0) rotate(-8deg) scale(1.12, 1.06);
+    opacity: 0.96;
+  }
+}
+
+#bgCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Static 128x128 Analog Film Grain Tile: eliminates gradient banding with 0ms GPU cost */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image:
-    radial-gradient(circle at 18% 22%, rgba(0, 255, 255, 0.11), transparent 52%),
-    radial-gradient(circle at 82% 72%, rgba(255, 0, 200, 0.13), transparent 50%),
-    repeating-linear-gradient(90deg, rgba(0, 255, 255, 0.035) 0px, rgba(0, 255, 255, 0.035) 1px, transparent 1px, transparent 58px),
-    repeating-linear-gradient(0deg, rgba(255, 0, 200, 0.035) 0px, rgba(255, 0, 200, 0.035) 1px, transparent 1px, transparent 58px);
+  background-image: var(--grain-url);
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  opacity: 0.42;
   transform: translateZ(0);
 }
 
@@ -213,20 +331,169 @@ body::before {
 }
 
 /* ===========================================================
-   CYBERPUNK CRT TITLE (Compositor-Friendly)
+   HERO DISPLAY TITLE — Platinum-Ice Chrome + Glint + Horizon Rule
 =========================================================== */
 .cyber-title {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
   font-family: var(--font-display);
-  font-size: clamp(30px, 5vw, 42px);
+  font-size: min(50px, 8.2vw);
   font-weight: 700;
-  letter-spacing: 1.5px;
-  margin-bottom: 18px;
-  color: var(--cyan);
-  text-shadow:
-    0 0 10px rgba(0, 255, 255, 0.7),
-    2px 0 1px #00ffff,
-    -2px 0 1px #cc00ff;
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+  margin: 4px auto 20px;
+  white-space: nowrap;
   animation: fadeIn 0.55s ease forwards;
+}
+
+.title-wrap {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+/* Subtle seamless ice-cyan atmospheric halo (closest-side = zero box seam) */
+.title-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -22px -40px -18px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 234, 255, 0.09) 0%,
+    rgba(56, 189, 248, 0.03) 58%,
+    transparent 100%
+  );
+}
+
+/* Crisp 3D dark lift + razor-sharp 1px top specular bevel behind opaque fill */
+.title-shadow {
+  position: absolute;
+  inset: 0;
+  padding: 3px 8px 6px;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  color: transparent;
+  text-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 4px rgba(2, 6, 15, 0.94),
+    0 9px 20px rgba(2, 7, 18, 0.68);
+}
+
+/* Sculpted Platinum-Titanium Chrome + Interactive Diamond Glint */
+.title-main {
+  position: relative;
+  display: inline-block;
+  padding: 3px 8px 6px;
+  z-index: 2;
+  background-image:
+    linear-gradient(
+      106deg,
+      transparent 0%,
+      transparent 39%,
+      rgba(255, 255, 255, 0) 44%,
+      rgba(255, 255, 255, 0.94) 49.5%,
+      rgba(195, 248, 255, 0.86) 52.5%,
+      transparent 58%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.99) 0%,
+      rgba(244, 251, 255, 0.58) 34%,
+      rgba(96, 138, 164, 0.5) 54%,
+      rgba(216, 244, 252, 0.38) 82%,
+      rgba(135, 232, 248, 0.34) 100%
+    ),
+    linear-gradient(
+      112deg,
+      #ffffff 0%,
+      #edf8fc 26%,
+      #b4dae8 54%,
+      #dcebf5 80%,
+      #9fc7dc 100%
+    );
+  background-size: 250% 100%, 100% 100%, 100% 100%;
+  background-position: var(--sheen-pos, 50%) 0%, 0% 0%, 0% 0%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.title-main::selection {
+  background: rgba(0, 245, 255, 0.26);
+  -webkit-text-fill-color: #ffffff;
+  color: #ffffff;
+}
+
+/* Sleek Tapered Platinum-Ice Horizon Underline */
+.title-underline {
+  position: relative;
+  display: block;
+  width: 80%;
+  height: 1.5px;
+  margin-top: 8px;
+  border-radius: 999px;
+  overflow: visible;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 228, 255, 0.42) 24%,
+    rgba(238, 252, 255, 0.9) 50%,
+    rgba(0, 228, 255, 0.42) 76%,
+    transparent 100%
+  );
+}
+
+/* Soft zero-blur ice-cyan glow around the horizon rule */
+.title-underline::before {
+  content: "";
+  position: absolute;
+  inset: -5px -6%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 238, 255, 0.24) 0%,
+    rgba(56, 189, 248, 0.08) 58%,
+    transparent 100%
+  );
+}
+
+/* Synchronized GPU-composited diamond spark riding along the horizon rule */
+.title-underline-glint {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.title-underline-glint::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.98) 46%,
+    rgba(186, 250, 255, 0.9) 54%,
+    transparent 100%
+  );
+  transform: translate3d(calc((var(--glint-u, 0.5) * 294.12%) - 50%), 0, 0);
+  will-change: transform;
 }
 
 .intro {
@@ -300,11 +567,10 @@ body::before {
 
 .section-title {
   font-family: var(--font-display);
-  font-size: clamp(20px, 3vw, 26px);
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: #e8fdff;
-  text-shadow: 0 0 12px rgba(0, 255, 255, 0.3);
+  font-size: clamp(22px, 3.2vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #f4fbff;
 }
 
 /* Project Selector — Underlined Neon Tab Rail (distinct from static skill pills) */
@@ -756,10 +1022,11 @@ body::before {
 
 .card-title {
   font-family: var(--font-display);
-  font-size: 19.5px;
-  font-weight: 700;
-  color: #f2feff;
-  line-height: 1.25;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f4fcff;
+  line-height: 1.22;
   margin-bottom: 9px;
 }
 
@@ -856,10 +1123,18 @@ body::before {
   transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.carousel-nav:hover {
-  background: rgba(0, 255, 255, 0.18);
+@media (hover: hover) {
+  .carousel-nav:hover {
+    background: rgba(0, 255, 255, 0.18);
+    border-color: var(--cyan);
+    transform: translateY(-50%) scale(1.08);
+  }
+}
+
+.carousel-nav:active {
+  background: rgba(0, 255, 255, 0.22);
   border-color: var(--cyan);
-  transform: translateY(-50%) scale(1.08);
+  transform: translateY(-50%) scale(0.94);
 }
 
 .carousel-nav.prev {
@@ -1129,7 +1404,7 @@ body::before {
   }
 
   .peek-carousel-wrapper {
-    padding: 10px 0 0;
+    padding: 10px 0 12px;
   }
 
   .carousel-pills {
@@ -1142,49 +1417,58 @@ body::before {
   }
 
   .carousel-hint {
-    margin-top: 22px;
+    margin-top: 12px;
   }
 
+  /* Single-cell CSS Grid equalizes all 6 cards to identical height so nav arrows NEVER jump */
   .peek-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    justify-items: center;
     height: auto;
     min-height: 0;
     perspective: none;
   }
 
   .project-card {
+    position: relative;
+    grid-area: 1 / 1;
     width: min(500px, calc(100% - 72px));
-    height: auto;
+    height: 100%;
     display: flex;
     flex-direction: column;
-    left: 0;
-    right: 0;
+    left: auto;
+    right: auto;
     margin-inline: auto;
   }
 
   .project-card[data-pos="active"] {
-    position: relative;
     transform: translate3d(0, 0, 0) scale(1);
   }
 
   .project-card[data-pos="prev"] {
-    position: absolute;
-    top: 14px;
-    bottom: 14px;
     transform: translate3d(calc(-100% - 12px), 0, 0) scale(0.95);
     opacity: 0.35;
   }
 
   .project-card[data-pos="next"] {
-    position: absolute;
-    top: 14px;
-    bottom: 14px;
     transform: translate3d(calc(100% + 12px), 0, 0) scale(0.95);
     opacity: 0.35;
   }
 
-  .project-card[data-pos="hidden-left"],
+  .project-card[data-pos="hidden-left"] {
+    transform: translate3d(calc(-100% - 40px), 0, 0) scale(0.9);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   .project-card[data-pos="hidden-right"] {
-    display: none;
+    transform: translate3d(calc(100% + 40px), 0, 0) scale(0.9);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .card-media {
@@ -1200,6 +1484,7 @@ body::before {
   }
 
   .card-details {
+    flex: 1;
     overflow-y: visible;
     padding: 18px 20px 20px;
   }
@@ -1237,8 +1522,21 @@ body::before {
   }
 
   .cyber-title {
-    font-size: clamp(26px, 7.6vw, 34px);
-    margin-bottom: 14px;
+    font-size: clamp(28px, 8.5vw, 40px);
+    margin: 4px auto 16px;
+  }
+
+  .title-shadow,
+  .title-main {
+    padding: 2px 5px 5px;
+  }
+
+  .title-wrap::before {
+    inset: -12px -18px -10px;
+  }
+
+  .title-underline {
+    margin-top: 6px;
   }
 
   .intro {
@@ -1330,7 +1628,7 @@ body::before {
   .carousel-hint {
     font-size: 11.5px;
     line-height: 1.45;
-    margin-top: 22px;
+    margin-top: 12px;
   }
 
   .social-icons {
