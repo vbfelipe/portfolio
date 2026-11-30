@@ -90,7 +90,7 @@ const PROJECTS = [
     links: [
       {
         url: "https://vbfelipe.github.io/roc-and-load/",
-        label: { en: "Play Live (PC)", pt: "Jogar Agora (PC)" },
+        label: { en: "Play Live", pt: "Jogar Agora" },
         icon: "play",
         primary: true,
       },
