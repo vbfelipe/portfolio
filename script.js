@@ -72,8 +72,8 @@ const PROJECTS = [
     title: "Roc and Load!",
     category: { en: "3D FPS · Custom Engine", pt: "FPS 3D · Engine Própria" },
     description: {
-      en: "Modular first-person 3D shooter built on a custom browser engine — featuring zombie wave AI, object pooling, BVH collision, spring-physics weapon viewmodels, an in-game gun shop economy, and built-in dev tools.",
-      pt: "FPS 3D modular construído sobre uma engine própria no navegador — com IA de ondas de inimigos, object pooling, colisão BVH, física de armas em primeira pessoa, loja/economia in-game e painel de dev tools.",
+      en: "Modular first-person 3D shooter built on a custom browser engine — featuring zombie wave AI, BVH collision, spring-physics viewmodels, and a gun shop economy. Auto-detects PC and mobile (Android & iOS) with adaptive DPR scaling, full multi-touch twin-stick controls, and built-in dev tools.",
+      pt: "FPS 3D modular construído sobre uma engine própria no navegador — com IA de ondas de inimigos, colisão BVH, física de armas em 1ª pessoa e loja in-game. Detecta PC e mobile (Android e iOS) automaticamente, com escala adaptativa de resolução, controles multi-touch completos e dev tools.",
     },
     tags: ["JavaScript", "Three.js", "three-mesh-bvh", "Tween.js", "Vite", "Postprocessing"],
     media: [
